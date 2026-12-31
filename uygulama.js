@@ -13,12 +13,11 @@ const DURAKLAR = {
   },
 };
 const YONLER = {
-  sehir: { ad: "Kadıköy, Harem, Ataşehir", ek: "19F, 16F, 133F Acarlar" },
-  mahalle: { ad: "Yeditepe Üni., Maltepe", ek: "19F, 16F, 133F Cevizli" },
+  sehir: { ad: "Kadıköy, Harem, Ataşehir" },
+  mahalle: { ad: "Yeditepe Üni., Maltepe" },
 };
 // 16F, 19F, 133F ve F'li türevleri (16FK, 19FB, 19FK ...) ile 16YK
 const BIZIM = /^(16F[A-Z]?|16YK|19F[A-Z]?|133F[A-Z]?)$/;
-const TARIFE_HATLARI = ["16F", "19F", "133F", "16YK", "16FK", "19FB", "19FK"];
 
 const $ = (id) => document.getElementById(id);
 const kopru = (window.KOPRU || "").trim().replace(/\/+$/, "");
@@ -43,8 +42,6 @@ async function getir(yol, kod) {
   if (!r.ok) throw new Error(r.status);
   return r.json();
 }
-const bellek = {};
-const birKez = (yol, kod) => (bellek[yol + kod] ||= getir(yol, kod).catch((h) => { delete bellek[yol + kod]; throw h; }));
 
 function secenekler(kutu, ad, liste, seciliAnahtar, degisti) {
   for (const [k, v] of Object.entries(liste)) {
@@ -58,87 +55,78 @@ function secenekler(kutu, ad, liste, seciliAnahtar, degisti) {
   }
 }
 
-function rozet(hat) {
-  const r = e("span", "rozet");
-  r.dataset.aile = hat.startsWith("133") ? "133" : hat.slice(0, 2);
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  svg.setAttribute("viewBox", "-11 -11 22 22");
+const NS = "http://www.w3.org/2000/svg";
+const AILE = { 19: { tur: "dalya", ton: "mor" }, 16: { tur: "papatya", ton: "orkide" }, 133: { tur: "papatya", ton: "lavanta" } };
+function resim(secenek) {
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", "-10.5 -10.5 21 21");
   svg.setAttribute("aria-hidden", "true");
-  cicekCiz(svg, 0, 0, 10, { renk: "currentColor", orta: "currentColor", yaprak: 8 });
-  r.append(svg, e("b", "", hat));
-  return r;
+  cicekCiz(svg, 0, 0, 10, secenek);
+  return svg;
+}
+// İçinde yalnızca hat numarası yazan çiçek
+function hatCicegi(hat) {
+  const k = e("span", "cicek");
+  k.append(resim({ ...AILE[hat.startsWith("133") ? 133 : hat.slice(0, 2)], gobek: 5, gobekRengi: "#ffffff" }), e("b", hat.length > 3 ? "uzun" : "", hat));
+  return k;
 }
 
-const varisYeri = (g) => duzgun((g.split(/\s+-\s+/).pop() || g).replace(/\s*PERONLAR.*$/, ""));
-
+let yeniSecim = true;
 function listeCiz() {
   const ol = $("liste");
-  ol.replaceChildren();
-  veri.forEach((v, i) => {
-    const li = e("li", i === 0 ? "ilk" : "");
-    const b = e("button");
+  ol.classList.toggle("acil", yeniSecim);
+  yeniSecim = false;
+  const goster = veri.slice(0, 7);
+  ol.replaceChildren(...goster.map((v, i) => {
+    const li = e("li", v.sinyalsiz ? "soluk" : ""), b = e("button");
+    li.style.setProperty("--i", i);
     b.type = "button";
-    const su = secili && secili.hat === v.hat && secili.kod === v.kod;
-    b.setAttribute("aria-pressed", String(!!su));
-    b.setAttribute("aria-label", `${v.hat}, ${varisYeri(v.guzergah)} yönü, ${v.dk} dakika. Hangi durakta olduğunu göster`);
-    const orta = e("span", "yer");
-    orta.append(e("strong", "", varisYeri(v.guzergah)));
-    const alt = [`${saat(v.dk)} civarı`, v.kod.startsWith("2106") && "Dağ Yolu durağı", v.sinyalsiz && "henüz kalkmadı veya sinyal yok"].filter(Boolean);
-    orta.append(e("small", "", alt.join(", ")));
-    const sure = e("span", "sure");
-    if (v.dk < 1) sure.append(e("b", "simdi", "Geliyor"));
-    else sure.append(e("b", "", v.dk), " dk");
-    b.append(rozet(v.hat), orta, sure);
+    b.setAttribute("aria-pressed", String(!!secili && secili.hat === v.hat && secili.kod === v.kod));
+    b.setAttribute("aria-label", `${v.hat}, ${v.dk < 1 ? "geliyor" : v.dk + " dakika"}${v.sinyalsiz ? ", henüz kalkmadı ya da sinyali yok" : ""}. Nerede olduğunu göster`);
+    b.append(hatCicegi(v.hat), e("span", "dk", v.dk < 1 ? "Geliyor" : `${v.dk} dk`));
     b.addEventListener("click", () => {
       secili = { hat: v.hat, kod: v.kod };
-      listeCiz();
-      sarmasikCiz().then(() => { if (matchMedia("(max-width: 820px)").matches) $("sarmasikBolum").scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); });
+      [...ol.querySelectorAll("button")].forEach((d, j) => d.setAttribute("aria-pressed", String(goster[j].hat === v.hat && goster[j].kod === v.kod)));
+      yolCiz().then(() => $("yolBolum").scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
     });
     li.append(b);
-    ol.append(li);
-  });
+    return li;
+  }));
+  $("aciklama").hidden = !goster.some((v) => v.sinyalsiz);
 }
 
-async function sarmasikCiz() {
-  const bolum = $("sarmasikBolum");
+async function yolCiz() {
+  const bolum = $("yolBolum");
   if (!secili) { bolum.hidden = true; return; }
   const { hat, kod } = secili;
   try {
     const { duraklar, ilkDurak, yer } = await getir("konum", `${hat}&durak=${kod}`);
     if (!secili || secili.hat !== hat || secili.kod !== kod) return;
     const hedef = duraklar.length - 1;
-    $("sarmasikBaslik").textContent = `${hat} şu an nerede?`;
-    $("sarmasikOzet").textContent = !yer ? "Durağına doğru gelen otobüs görünmüyor."
-      : yer.kalan == null ? (ilkDurak ? "En yakın otobüs ilk durakta, henüz yola çıkmamış görünüyor." : `En yakın otobüs ${duraklar[0].ad} durağına henüz gelmedi.`)
-      : yer.sira === hedef ? "En yakın otobüs senin durağına geliyor."
-      : `En yakın otobüs ${duraklar[yer.sira].ad} durağına geliyor. Senin durağına ${yer.kalan} durak kaldı.`;
-    $("sarmasik").replaceChildren(...duraklar.map((d, i) => {
-      const burada = yer && yer.sira === i;
-      const li = e("li", i === hedef ? "hedef" : "");
-      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-      svg.setAttribute("viewBox", "-20 -20 40 40");
-      svg.setAttribute("aria-hidden", "true");
-      cicekCiz(svg, 0, 0, i === hedef ? 19 : burada ? 14 : 9, {
-        renk: i === hedef ? "#cf3f86" : burada ? "#6b2fa0" : "#b995e3", yaprak: i === hedef ? 9 : 5, aci: i * 23,
-      });
-      li.append(svg, e("span", "ad", d.ad));
-      if (i === hedef) li.append(e("span", "sen", "Senin durağın"));
-      if (burada) li.append(e("span", "oto", yer.kalan == null && ilkDurak ? "Otobüs bekliyor" : "Otobüs geliyor"));
+    $("yolBaslik").textContent = !yer ? `${hat} görünmüyor`
+      : yer.kalan == null ? (ilkDurak ? `${hat} henüz kalkmadı` : `${hat} biraz uzakta`)
+      : yer.sira === hedef ? `${hat} durağına geliyor` : `${hat} için ${yer.kalan} durak kaldı`;
+    $("yolOzet").textContent = !yer ? "Şu an durağına doğru gelen otobüs yok."
+      : yer.kalan == null ? (ilkDurak ? "En yakın otobüs ilk durakta bekliyor görünüyor." : `En yakın otobüs ${duraklar[0].ad} durağına bile gelmedi.`)
+      : yer.sira === hedef ? "Durağa çık, az kaldı." : `En yakın otobüs şimdi ${duraklar[yer.sira].ad} durağına geliyor.`;
+    $("yol").replaceChildren(...duraklar.map((d, i) => {
+      const burada = yer && yer.sira === i && (yer.kalan != null || ilkDurak);
+      const li = e("li", [i === hedef && "hedef", burada && "burada"].filter(Boolean).join(" "));
+      const n = e("span", "nokta");
+      n.append(burada ? hatCicegi(hat) : resim(i === hedef ? { tur: "hatmi", ton: "menekse" } : { tur: ["papatya", "hatmi", "dalya"][i % 3], ton: "leylak", aci: i * 23 }));
+      li.append(n, e("span", "", i === hedef ? `${d.ad} (sen)` : d.ad));
       return li;
     }));
     bolum.hidden = false;
   } catch {
-    bolum.hidden = false;
-    $("sarmasikBaslik").textContent = `${hat} şu an nerede?`;
-    $("sarmasikOzet").textContent = "Otobüsün yeri alınamadı. Varış süreleri bundan etkilenmez.";
-    $("sarmasik").replaceChildren();
+    bolum.hidden = true;
   }
 }
 
 function yedekGoster() {
   const y = $("yedek"), kodlar = DURAKLAR[durak].kod[yon];
   $("liste").replaceChildren();
-  $("sarmasikBolum").hidden = $("duyuruBolum").hidden = true;
+  $("yolBolum").hidden = $("duyuruBolum").hidden = $("aciklama").hidden = true;
   y.hidden = false;
   y.replaceChildren(...kodlar.map((k) => {
     const f = e("iframe");
@@ -158,7 +146,6 @@ async function yenile() {
     $("durum").textContent = `İETT'nin durak listesi, ${saat()} itibarıyla. Duraktan geçen bütün hatlar görünür.`;
     return;
   }
-  $("yenile").disabled = true;
   try {
     const sonuc = await Promise.all(kodlar.map((k) => getir("durak", k)));
     if (no !== istekNo) return;
@@ -166,77 +153,35 @@ async function yenile() {
       .filter((v) => BIZIM.test(v.hat)).sort((a, b) => a.dk - b.dk);
     $("yedek").hidden = true;
     $("yedek").replaceChildren();
-    $("durum").textContent = veri.length ? `Son güncelleme ${saat()}. Otobüsün yerini görmek için üstüne dokun.`
-      : `${saat()} itibarıyla yaklaşan 16F, 19F veya 133F yok. Aşağıdaki kalkış saatlerine bakabilirsin.`;
+    $("durum").textContent = veri.length ? `Çiçeğe dokun, nerede olduğunu gör (${saat()})`
+      : `${saat()} itibarıyla yaklaşan 16F, 19F veya 133F yok.`;
     if (!secili || !veri.some((v) => v.hat === secili.hat && v.kod === secili.kod)) secili = veri[0] ? { hat: veri[0].hat, kod: veri[0].kod } : null;
     listeCiz();
     const gorulen = new Set();
     const duyurular = sonuc.flatMap((s) => s.duyuru).filter((d) => BIZIM.test(d.hat) && !gorulen.has(d.hat + d.mesaj) && gorulen.add(d.hat + d.mesaj));
     $("duyurular").replaceChildren(...duyurular.map((d) => { const li = e("li"); li.append(e("b", "", d.hat), " " + d.mesaj); return li; }));
+    $("duyuruBaslik").textContent = `Duyurular (${duyurular.length})`;
     $("duyuruBolum").hidden = !duyurular.length;
-    sarmasikCiz();
+    yolCiz();
   } catch {
     if (no !== istekNo) return;
     yedekGoster();
     $("durum").textContent = "Canlı veriye ulaşılamadı. Aşağıda İETT'nin kendi listesi var; 30 saniye sonra yeniden denenecek.";
-  } finally {
-    if (no === istekNo) $("yenile").disabled = false;
   }
 }
-
-function gunTipi() {
-  const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Istanbul", weekday: "short", day: "2-digit", month: "2-digit" }).formatToParts(new Date()).map((x) => [x.type, x.value]));
-  if (["01-01", "04-23", "05-01", "05-19", "07-15", "08-30", "10-29"].includes(`${p.month}-${p.day}`)) return "P";
-  return p.weekday === "Sun" ? "P" : p.weekday === "Sat" ? "C" : "I";
-}
-
-async function tarifeCiz() {
-  const hat = $("tarifeHat").value, gun = $("tarifeGun").value, kutu = $("tarife");
-  kutu.replaceChildren(e("p", "", "Saatler yükleniyor."));
-  try {
-    const t = await birKez("tarife", hat);
-    if ($("tarifeHat").value !== hat || $("tarifeGun").value !== gun) return;
-    const simdi = saat(), bugun = gun === gunTipi();
-    const parca = t.filter((y) => y[gun].length).map((y) => {
-      const d = e("div"), saatler = [...new Set(y[gun])].sort((a, b) => sirala(a) - sirala(b));
-      d.append(e("h3", "", duzgun(y.baslik).replace(/ Kalkış$/, " kalkışlı")));
-      const ul = e("ul", "saatler");
-      const kalan = bugun ? saatler.filter((s) => sirala(s) >= sirala(simdi)) : saatler;
-      kalan.forEach((s, i) => ul.append(e("li", bugun && i === 0 ? "siradaki" : "", s)));
-      if (!kalan.length) d.append(e("p", "", `Bugünkü son sefer ${saatler.at(-1)} saatinde kalktı.`));
-      d.append(ul);
-      if (saatler.some((s) => s.includes("("))) d.append(e("p", "ek-not", "Yanında işaret olan seferler farklı güzergahtan gider veya başka duraktan kalkar."));
-      return d;
-    });
-    kutu.replaceChildren(...(parca.length ? parca : [e("p", "", `${hat} için bu gün türünde planlı sefer görünmüyor.`)]));
-  } catch {
-    kutu.replaceChildren(e("p", "", "Kalkış saatleri alınamadı. Sayfayı yenileyip tekrar dene."));
-  }
-}
-// Gece yarısından sonraki seferler önceki günün sonuna aittir
-const sirala = (s) => { const [a, b] = s.slice(0, 5).split(":").map(Number); return (a < 4 ? a + 24 : a) * 60 + b; };
 
 function secimDegisti() {
   yaz("durak", durak); yaz("yon", yon);
-  secili = null; veri = [];
+  secili = null; veri = []; yeniSecim = true;
   $("durakNotu").textContent = DURAKLAR[durak].not;
   $("liste").replaceChildren();
-  $("sarmasikBolum").hidden = $("duyuruBolum").hidden = true;
+  $("yolBolum").hidden = $("duyuruBolum").hidden = true;
   $("durum").textContent = "Otobüsler aranıyor.";
   yenile();
 }
 
 secenekler($("duraklar"), "durak", DURAKLAR, durak, (k) => { durak = k; secimDegisti(); });
 secenekler($("yonler"), "yon", YONLER, yon, (k) => { yon = k; secimDegisti(); });
-$("yenile").addEventListener("click", yenile);
-if (kopru) {
-  $("tarifeBolum").hidden = false;
-  $("tarifeHat").append(...TARIFE_HATLARI.map((h) => new Option(h, h)));
-  $("tarifeGun").value = gunTipi();
-  $("tarifeHat").addEventListener("change", tarifeCiz);
-  $("tarifeGun").addEventListener("change", tarifeCiz);
-  tarifeCiz();
-}
 secimDegisti();
 setInterval(() => { if (!document.hidden) yenile(); }, 30000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) yenile(); });

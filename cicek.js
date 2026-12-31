@@ -1,76 +1,97 @@
-// Mor salkımlar ve alttaki çiçek bahçesi burada çizilir.
+// Bütün çiçekler, düşen yapraklar burada çizilir.
 (() => {
   const NS = "http://www.w3.org/2000/svg";
   const rasgele = (t) => () => ((t = (t * 16807) % 2147483647) - 1) / 2147483646;
   const el = (ad, oz = {}, ust) => {
-    const e = document.createElementNS(NS, ad);
-    for (const k in oz) e.setAttribute(k, oz[k]);
-    if (ust) ust.append(e);
-    return e;
+    const n = document.createElementNS(NS, ad);
+    for (const k in oz) n.setAttribute(k, oz[k]);
+    if (ust) ust.append(n);
+    return n;
   };
-
-  window.cicekCiz = (ust, x, y, r, { renk = "#8b4fc9", orta = "#ffd45c", yaprak = 5, aci = 0 } = {}) => {
-    const g = el("g", { transform: `translate(${x} ${y}) rotate(${aci}) scale(${r / 10})` }, ust);
-    for (let i = 0; i < yaprak; i++) {
-      el("ellipse", { cy: -5.6, rx: yaprak > 6 ? 2.5 : 3.7, ry: 5, fill: renk, transform: `rotate(${(360 / yaprak) * i})` }, g);
+  // dıştan içe üç taç tonu ve göbek
+  const TON = {
+    mor: ["#5b1fa8", "#7a35cc", "#9d5fe6", "#f0dcff"],
+    menekse: ["#43148a", "#5f22b3", "#8344d6", "#e2c4ff"],
+    orkide: ["#a03cc4", "#c062dd", "#dc94ef", "#fff0ff"],
+    lavanta: ["#8a74e0", "#a992f0", "#cdbdfb", "#5b1fa8"],
+    leylak: ["#b38aec", "#cdadf7", "#e5d2ff", "#6b2ab8"],
+    kar: ["#d9c4f7", "#f4ebff", "#ffffff", "#9d5fe6"],
+  };
+  const tac = (g, n, boy, en, renk, kay = 0) => {
+    for (let i = 0; i < n; i++) {
+      el("path", { d: `M0 0C${-en} ${-boy * 0.3} ${-en} ${-boy} 0 ${-boy}C${en} ${-boy} ${en} ${-boy * 0.3} 0 0Z`, fill: renk, transform: `rotate(${(360 / n) * i + kay})` }, g);
     }
-    el("circle", { r: 2.7, fill: orta }, g);
+  };
+  // tur: papatya, dalya, hatmi. gobek: ortadaki dairenin yarıçapı
+  window.cicekCiz = (ust, x, y, r, { tur = "papatya", ton = "mor", aci = 0, gobek = 2.6, gobekRengi } = {}) => {
+    const [a, b, c, o] = TON[ton];
+    const g = el("g", { transform: `translate(${x} ${y}) rotate(${aci}) scale(${r / 10})` }, ust);
+    const p = el("g", { class: "tac" }, g);
+    if (tur === "papatya") { tac(p, 12, 10, 2.5, a, 15); tac(p, 12, 9.4, 2.2, b); }
+    else if (tur === "dalya") { tac(p, 12, 10, 3, a); tac(p, 12, 8.4, 2.6, b, 15); tac(p, 10, 6.6, 2.4, c); }
+    else {
+      tac(p, 5, 10, 7.4, a); tac(p, 5, 8.6, 5.6, b);
+      for (let i = 0; i < 5; i++) el("path", { d: "M0-2L-1-6.4M0-2V-7.2M0-2L1-6.4", stroke: a, "stroke-width": 0.45, "stroke-linecap": "round", transform: `rotate(${72 * i})` }, p);
+    }
+    el("circle", { r: gobek, fill: gobekRengi || o }, g);
+    if (gobek < 3) for (let i = 0; i < 7; i++) el("circle", { r: 0.32, cx: 1.6 * Math.cos(i * 0.9), cy: 1.6 * Math.sin(i * 0.9), fill: "#fff", opacity: 0.7 }, g);
     return g;
   };
 
-  function salkim() {
-    const svg = document.getElementById("salkim");
-    const W = Math.max(innerWidth, 320), H = 230, r = rasgele(77);
-    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-    svg.replaceChildren();
-    const tonlar = ["#c9a4f2", "#a873e0", "#8b4fc9", "#e3cdfb", "#d777c4"];
-    el("path", { d: `M0 10 Q ${W * 0.25} 30 ${W * 0.5} 10 T ${W} 12`, stroke: "#6b4a3f", "stroke-width": 7, fill: "none" }, svg);
-    const adet = Math.round(W / 58);
-    for (let i = 0; i <= adet; i++) {
-      const x = (i / adet) * W + (r() - 0.5) * 22;
-      const kenar = Math.abs(x / W - 0.5) * 2;
-      const boy = 48 + kenar * 95 + r() * 40;
-      const g = el("g", { class: "sallan", style: `transform-origin:${x}px 8px;animation-delay:${-r() * 7}s` }, svg);
-      for (let k = 0; k < 3; k++) {
-        el("ellipse", { cx: x + (k - 1) * 15, cy: 14 + r() * 8, rx: 15, ry: 6, fill: k % 2 ? "#5d8a5c" : "#477048", transform: `rotate(${(k - 1) * 32 + r() * 18} ${x} 12)` }, g);
-      }
-      const ton = Math.floor(r() * 3);
-      for (let y = 20; y < boy; y += 6.5) {
-        const o = (y - 20) / (boy - 20), en = 17 * Math.sin(Math.PI * (0.28 + o * 0.7)) + 1;
-        const n = Math.max(1, Math.round(en / 4.6));
-        for (let j = 0; j < n; j++) {
-          const px = x + (n === 1 ? 0 : (j / (n - 1) - 0.5) * 2 * en) + (r() - 0.5) * 4;
-          el("ellipse", { cx: px, cy: y + r() * 4, rx: 5.6 - o * 2, ry: 4.5 - o * 1.3, fill: tonlar[(ton + Math.floor(r() * 3)) % 5], transform: `rotate(${(r() - 0.5) * 80} ${px} ${y})` }, g);
-        }
-      }
-    }
-  }
+  const TURLER = ["papatya", "dalya", "hatmi"], TONLAR = ["mor", "menekse", "orkide", "lavanta", "leylak", "leylak", "kar"];
+  const sec = (r, d) => d[Math.floor(r() * d.length)];
 
-  function bahce() {
-    const svg = document.getElementById("bahce");
-    const W = Math.max(innerWidth, 320), H = 190, r = rasgele(4242);
-    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  function tepe() {
+    const svg = document.getElementById("tepe"), W = Math.max(innerWidth, 320) * (innerWidth <= 700 ? 1.6 : 1), r = rasgele(31);
+    svg.setAttribute("viewBox", `0 0 ${W} 170`); // telefonda çiçekler küçülür, başlığa taşmaz
     svg.replaceChildren();
-    const cicek = [];
-    for (let x = 6; x < W; x += 17) {
-      const boy = 45 + r() * 105, tx = x + (r() - 0.5) * 24, ty = H - boy;
-      el("path", { d: `M${x} ${H} Q ${x + (r() - 0.5) * 30} ${H - boy / 2} ${tx} ${ty}`, stroke: r() > 0.5 ? "#477048" : "#5d8a5c", "stroke-width": 2.6, fill: "none" }, svg);
-      el("ellipse", { cx: x + 7, cy: H - boy * 0.4, rx: 11, ry: 4, fill: "#5d8a5c", transform: `rotate(-38 ${x} ${H - boy * 0.4})` }, svg);
-      cicek.push([tx, ty, r()]);
+    // yapraklar, sonra köşelerde büyüyen çiçek çelengi
+    const nokta = [];
+    for (let x = -10; x < W + 20; x += 34) {
+      const kenar = Math.pow(Math.abs(x / W - 0.5) * 2, 2.2);
+      for (let k = 0; k <= Math.round(kenar * 2.6); k++) nokta.push([x + (r() - 0.5) * 24, 6 + k * 38 + r() * 16, 17 + r() * 13 + kenar * 6]);
     }
-    cicek.forEach(([x, y, t]) => {
-      if (t < 0.24) { // lavanta
-        for (let i = 0; i < 9; i++) for (const s of [-1, 1]) {
-          el("ellipse", { cx: x + s * (3.4 - i * 0.22), cy: y + 24 - i * 4.6, rx: 3.5, ry: 2.9, fill: i % 2 ? "#7a45b8" : "#a873e0" }, svg);
-        }
-      } else if (t < 0.5) cicekCiz(svg, x, y, 11 + t * 14, { renk: "#d9568f", yaprak: 5, aci: t * 300 });
-      else if (t < 0.78) cicekCiz(svg, x, y, 13 + t * 9, { renk: "#7a35b5", yaprak: 5, aci: t * 300 });
-      else cicekCiz(svg, x, y, 15 + t * 8, { renk: "#fbf6ff", yaprak: 9, aci: t * 300 });
+    nokta.forEach(([x, y, b]) => { for (let i = 0; i < 3; i++) el("path", { d: `M0 0C-9 ${b * 0.5} -7 ${b * 1.3} 0 ${b * 1.75}C7 ${b * 1.3} 9 ${b * 0.5} 0 0Z`, fill: i % 2 ? "#7fae90" : "#5f9276", transform: `translate(${x} ${y}) rotate(${(r() - 0.5) * 150})` }, svg); });
+    nokta.sort((a, b) => a[2] - b[2]).forEach(([x, y, b]) => {
+      const g = el("g", { class: "salla", style: `transform-origin:${x}px ${y - 20}px;animation-delay:${-r() * 5}s` }, svg);
+      cicekCiz(g, x, y, b, { tur: sec(r, TURLER), ton: sec(r, TONLAR), aci: r() * 90 });
     });
   }
 
+  function bahce() {
+    const svg = document.getElementById("bahce"), W = Math.max(innerWidth, 320) * (innerWidth <= 700 ? 1.25 : 1), H = 300, r = rasgele(909);
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    svg.replaceChildren();
+    const sira = [];
+    for (const [adim, alt, ust, b1, b2] of [[40, 170, 270, 20, 32], [46, 90, 170, 26, 40], [54, 25, 85, 30, 46]]) {
+      for (let x = -10; x < W + 30; x += adim) sira.push([x + (r() - 0.5) * 26, H - alt - r() * (ust - alt), b1 + r() * (b2 - b1)]);
+    }
+    for (const [x, y, b] of sira) {
+      const g = el("g", { class: "salla", style: `transform-origin:${x}px ${H}px;animation-delay:${-r() * 5}s` }, svg);
+      el("path", { d: `M${x + (r() - 0.5) * 24} ${H + 8}Q${x + (r() - 0.5) * 40} ${(H + y) / 2} ${x} ${y}`, stroke: "#5f9276", "stroke-width": 5, fill: "none" }, g);
+      for (const s of [-1, 1]) el("path", { d: "M0 0C-9 -12 -8 -32 0 -42C8 -32 9 -12 0 0Z", fill: s > 0 ? "#7fae90" : "#9cc4a8", transform: `translate(${x} ${Math.min(H, y + b + 34)}) rotate(${s * (38 + r() * 24)})` }, g);
+      if (r() < 0.17) { // lale
+        const t = TON[sec(r, ["mor", "orkide", "lavanta", "leylak"])], k = b / 24;
+        el("path", { d: "M-17-16C-21 8-12 20 0 20S21 8 17-16L8-4L0-20L-8-4Z", fill: t[0], transform: `translate(${x} ${y}) scale(${k})` }, g);
+        el("path", { d: "M0-20C-11-4-9 20 0 20S11-4 0-20Z", fill: t[1], transform: `translate(${x} ${y}) scale(${k})` }, g);
+      } else cicekCiz(g, x, y, b, { tur: sec(r, TURLER), ton: sec(r, TONLAR), aci: r() * 90 });
+    }
+  }
+
+  function havada() {
+    const kutu = document.getElementById("havada"), r = rasgele(5);
+    const renk = ["#b38aec", "#dc94ef", "#aba4f5"];
+    for (let i = 0; i < 7; i++) {
+      const y = document.createElement("i");
+      y.className = "yaprak";
+      y.style.cssText = `left:${6 + r() * 88}%;background:${renk[i % 3]};--b:${8 + r() * 6}px;animation-duration:${17 + r() * 12}s;animation-delay:${-r() * 28}s`;
+      kutu.append(y);
+    }
+  }
+
   let w = 0, z;
-  const ciz = () => { if (innerWidth !== w) { w = innerWidth; salkim(); bahce(); } };
+  const ciz = () => { if (innerWidth !== w) { w = innerWidth; tepe(); bahce(); } };
   addEventListener("resize", () => { clearTimeout(z); z = setTimeout(ciz, 200); });
   ciz();
+  havada();
 })();

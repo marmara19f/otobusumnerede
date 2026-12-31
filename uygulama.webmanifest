@@ -1,0 +1,10 @@
+{
+  "name": "Otobüsüm nerede?",
+  "short_name": "Otobüsüm",
+  "lang": "tr",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f7f2ff",
+  "theme_color": "#f7f2ff",
+  "icons": [{ "src": "ikon.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }]
+}

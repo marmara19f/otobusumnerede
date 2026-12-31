@@ -4,15 +4,6 @@
 
 const DURAKLAR = new Set(["226761", "226762", "226771", "226772", "211491", "211492", "210641", "210642"]);
 const IETT = "https://iett.istanbul/tr/RouteStation/";
-const UCLAR = {
-  "16F": ["YEDİTEPE ÜNİVERSİTESİ ALT KAPI", "HAREM PERONLAR"],
-  "16FK": ["YEDİTEPE ÜNİVERSİTESİ ALT KAPI", "KOZYATAĞI METRO"],
-  "16YK": ["YEDİTEPE ÜNİVERSİTESİ ALT KAPI", "YÜZBEŞEVLER"],
-  "19F": ["YEDİTEPE ÜNİVERSİTESİ ALT KAPI", "KADIKÖY"],
-  "19FB": ["ÜSKÜDAR CADDESİ", "BOSTANCI PERONLAR"],
-  "19FK": ["YEDİTEPE ÜNİVERSİTESİ ALT KAPI", "AYRILIK ÇEŞMESİ MARMARAY"],
-  "133F": ["ACARLAR SİTESİ", "CEVİZLİ PERONLAR"],
-};
 const AD = {
   205431: "Spor Tesisi", 205442: "Başıbüyük Mahallesi", 207171: "Başıbüyük Caddesi", 208032: "Darülaceze Müdürlüğü",
   208042: "Celal Yardımcı İlkokulu", 209902: "Yılmaz Mızrak Ortaokulu", 210212: "Kavaklar Sokak", 210482: "Başhekimlik",
@@ -68,19 +59,6 @@ export function durakCoz(html) {
   return { varis, duyuru };
 }
 
-export function tarifeCoz(html) {
-  return [...html.matchAll(/<table class="line-table">([\s\S]*?)<\/table>/g)].map(([, tablo]) => {
-    const yon = { baslik: coz((tablo.match(/routedetailstartend[^>]*>([\s\S]*?)<\/th>/) || ["", ""])[1]), I: [], C: [], P: [] };
-    for (const [, satir] of tablo.matchAll(/<tr>([\s\S]*?)<\/tr>/g)) {
-      [...satir.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].slice(0, 3).forEach(([, h], i) => {
-        const saat = coz(h);
-        if (/^\d{1,2}:\d{2}/.test(saat)) yon["ICP"[i]].push(saat);
-      });
-    }
-    return yon;
-  });
-}
-
 // İETT otobüs konumunu dışarı vermediği için yer, önceki durakların varış listelerinden çıkarılır:
 // otobüs bir durağı geçtiyse o durağın listesinde artık yoktur ve sıradaki otobüs çok daha geç görünür.
 // dk: geliş sırasıyla her durakta bu hattın en yakın otobüsünün dakikası (yoksa null)
@@ -126,16 +104,6 @@ const YOLLAR = {
     });
     return { duraklar: pencere.map((k) => ({ kod: k, ad: AD[k] })), ilkDurak: pencere[0] === "402051", yer: yerBul(dk) };
   }],
-  "/tarife": [21600, async (hat) => {
-    const [bas, son] = UCLAR[hat];
-    const r = await fetch(`${IETT}GetScheduledDepartureTimes`, {
-      method: "POST",
-      signal: AbortSignal.timeout(8000),
-      body: new URLSearchParams({ rstart: bas, rend: son, timeschule: "", freq: "", lngid: "1", hCode: hat }),
-    });
-    if (!r.ok) throw new Error(`tarife: ${r.status}`);
-    return tarifeCoz(await r.text());
-  }],
 };
 
 // Cloudflare önbelleği çalışmazsa diye bellekte de tutulur
@@ -147,7 +115,7 @@ export default {
     const url = new URL(istek.url);
     const yol = YOLLAR[url.pathname];
     const kod = url.searchParams.get("kod") || "", durak = url.searchParams.get("durak") || "";
-    const gecerli = url.pathname === "/durak" ? DURAKLAR.has(kod) : Object.hasOwn(UCLAR, kod) && (url.pathname !== "/konum" || DURAKLAR.has(durak));
+    const gecerli = url.pathname === "/durak" ? DURAKLAR.has(kod) : Object.hasOwn(SIRA, kod) && DURAKLAR.has(durak);
     if (istek.method !== "GET" || !yol || !gecerli) {
       return new Response(JSON.stringify({ hata: "Geçersiz istek" }), { status: 400, headers: cors });
     }
