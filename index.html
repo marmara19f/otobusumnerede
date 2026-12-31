@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#34115a">
+<meta name="description" content="Maltepe Fındıklı'da Ataman Caddesi, Limon Sokak ve Başıbüyük Yolu için 16F, 19F ve 133F canlı varış süreleri.">
+<title>Otobüsüm nerede? Ataman, Limon Sokak, Başıbüyük Yolu</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-10 -10 20 20'%3E%3Cg fill='%238b4fc9'%3E%3Ccircle cy='-5' r='4.6'/%3E%3Ccircle cx='4.8' cy='-1.5' r='4.6'/%3E%3Ccircle cx='3' cy='4' r='4.6'/%3E%3Ccircle cx='-3' cy='4' r='4.6'/%3E%3Ccircle cx='-4.8' cy='-1.5' r='4.6'/%3E%3C/g%3E%3Ccircle r='3' fill='%23ffd45c'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<header class="ust">
+  <svg id="salkim" class="salkim" aria-hidden="true"></svg>
+  <div class="ust-ic">
+    <h1>Otobüsüm nerede?</h1>
+    <fieldset class="duraklar">
+      <legend>Hangi duraktasın?</legend>
+      <div id="duraklar"></div>
+    </fieldset>
+    <fieldset class="yonler">
+      <legend>Hangi yöne gidiyorsun?</legend>
+      <div id="yonler"></div>
+    </fieldset>
+  </div>
+</header>
+
+<main>
+  <p id="durakNotu" class="durak-notu"></p>
+  <div class="duzen">
+    <section class="varislar" aria-labelledby="varisBaslik">
+      <div class="baslik-satiri">
+        <h2 id="varisBaslik">Yaklaşan otobüsler</h2>
+        <button id="yenile" type="button">Yenile</button>
+      </div>
+      <p id="durum" class="durum" role="status"></p>
+      <ol id="liste" class="liste"></ol>
+      <div id="yedek" class="yedek" hidden></div>
+    </section>
+    <section id="sarmasikBolum" class="sarmasik" aria-labelledby="sarmasikBaslik" hidden>
+      <h2 id="sarmasikBaslik"></h2>
+      <p id="sarmasikOzet"></p>
+      <ol id="sarmasik"></ol>
+    </section>
+  </div>
+  <section id="duyuruBolum" class="duyurular" hidden>
+    <h2>Duyurular</h2>
+    <ul id="duyurular"></ul>
+  </section>
+  <section id="tarifeBolum" class="tarife" hidden>
+    <h2>İlk duraktan kalkış saatleri</h2>
+    <div class="tarife-secim">
+      <label>Hat <select id="tarifeHat"></select></label>
+      <label>Gün <select id="tarifeGun"><option value="I">Hafta içi</option><option value="C">Cumartesi</option><option value="P">Pazar ve tatil</option></select></label>
+    </div>
+    <div id="tarife"></div>
+  </section>
+</main>
+
+<footer>
+  <svg id="bahce" class="bahce" aria-hidden="true"></svg>
+  <p>Veriler İETT ve İBB Açık Veri'den gelir. Süreler tahminidir. Bu site İETT'ye ait değildir.</p>
+</footer>
+<script src="ayar.js"></script>
+<script src="cicek.js"></script>
+<script src="uygulama.js"></script>
+</body>
+</html>
