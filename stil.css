@@ -98,8 +98,9 @@ main { max-width: 1040px; margin: 0 auto; padding: 28px 20px 40px; }
 .tarife-secim select { min-height: 44px; margin-left: 6px; padding: 0 12px; background: var(--tac); border: 2px solid var(--salkim); border-radius: 6px; }
 #tarife { display: grid; gap: 28px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
 #tarife h3 { margin: 0 0 8px; font-size: 1.0625rem; }
-.saatler { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 2px; font-variant-numeric: tabular-nums; max-height: 300px; overflow: auto; }
+.saatler { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 2px; font-variant-numeric: tabular-nums; max-height: 300px; overflow: auto; }
 .saatler li { padding: 3px 6px; }
+.ek-not { margin-top: 8px; font-size: .9375rem; }
 .saatler .siradaki { background: var(--polen); border-radius: 4px 12px; font-weight: 700; }
 
 footer { margin-top: 24px; }

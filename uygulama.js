@@ -104,48 +104,33 @@ async function sarmasikCiz() {
   if (!secili) { bolum.hidden = true; return; }
   const { hat, kod } = secili;
   try {
-    const [yonler, araclar] = await Promise.all([birKez("hat", hat), getir("konum", hat)]);
+    const { duraklar, ilkDurak, yer } = await getir("konum", `${hat}&durak=${kod}`);
     if (!secili || secili.hat !== hat || secili.kod !== kod) return;
-    const y = Object.keys(yonler).find((k) => yonler[k].some((d) => d.kod === kod));
-    if (!y) { bolum.hidden = true; return; }
-    const dizi = yonler[y], hedef = dizi.findIndex((d) => d.kod === kod);
-    const simdi = Date.now();
-    const konumlu = araclar
-      .filter((a) => a.yon === y && simdi - Date.parse(a.zaman.replace(" ", "T") + "+03:00") < 10 * 60e3)
-      .map((a) => ({ ...a, sira: dizi.findIndex((d) => d.kod === a.durak) }))
-      .filter((a) => a.sira >= 0 && a.sira <= hedef)
-      .sort((a, b) => b.sira - a.sira);
-    const en = konumlu[0];
-    // Pencere: en yakın otobüs görünsün, ama liste uzamasın
-    const bas = Math.max(0, hedef - Math.min(12, Math.max(5, en ? hedef - en.sira + 1 : 5)));
+    const hedef = duraklar.length - 1;
     $("sarmasikBaslik").textContent = `${hat} şu an nerede?`;
-    $("sarmasikOzet").textContent = !en
-      ? "Durağına doğru gelen, konumu bilinen otobüs yok."
-      : en.sira === hedef ? "En yakın otobüs durağında."
-      : `En yakın otobüs ${duzgun(dizi[en.sira].ad)} durağında, ${hedef - en.sira} durak kaldı.`;
-    const ol = $("sarmasik");
-    ol.replaceChildren();
-    dizi.slice(bas, hedef + 1).forEach((d, i) => {
-      const sira = bas + i, burada = konumlu.filter((a) => a.sira === sira);
-      const li = e("li", sira === hedef ? "hedef" : "");
+    $("sarmasikOzet").textContent = !yer ? "Durağına doğru gelen otobüs görünmüyor."
+      : yer.kalan == null ? (ilkDurak ? "En yakın otobüs ilk durakta, henüz yola çıkmamış görünüyor." : `En yakın otobüs ${duraklar[0].ad} durağına henüz gelmedi.`)
+      : yer.sira === hedef ? "En yakın otobüs senin durağına geliyor."
+      : `En yakın otobüs ${duraklar[yer.sira].ad} durağına geliyor. Senin durağına ${yer.kalan} durak kaldı.`;
+    $("sarmasik").replaceChildren(...duraklar.map((d, i) => {
+      const burada = yer && yer.sira === i;
+      const li = e("li", i === hedef ? "hedef" : "");
       const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
       svg.setAttribute("viewBox", "-20 -20 40 40");
       svg.setAttribute("aria-hidden", "true");
-      cicekCiz(svg, 0, 0, sira === hedef ? 19 : burada.length ? 14 : 9, {
-        renk: sira === hedef ? "#cf3f86" : burada.length ? "#6b2fa0" : "#b995e3", yaprak: sira === hedef ? 9 : 5, aci: sira * 23,
+      cicekCiz(svg, 0, 0, i === hedef ? 19 : burada ? 14 : 9, {
+        renk: i === hedef ? "#cf3f86" : burada ? "#6b2fa0" : "#b995e3", yaprak: i === hedef ? 9 : 5, aci: i * 23,
       });
-      li.append(svg, e("span", "ad", duzgun(d.ad)));
-      if (sira === hedef) li.append(e("span", "sen", "Senin durağın"));
-      burada.forEach((a) => li.append(e("span", "oto", `Otobüs ${a.kapi}`)));
-      ol.append(li);
-    });
-    const geride = konumlu.filter((a) => a.sira < bas).length;
-    if (geride) $("sarmasikOzet").textContent += ` Daha geride ${geride} otobüs var.`;
+      li.append(svg, e("span", "ad", d.ad));
+      if (i === hedef) li.append(e("span", "sen", "Senin durağın"));
+      if (burada) li.append(e("span", "oto", yer.kalan == null && ilkDurak ? "Otobüs bekliyor" : "Otobüs geliyor"));
+      return li;
+    }));
     bolum.hidden = false;
   } catch {
     bolum.hidden = false;
     $("sarmasikBaslik").textContent = `${hat} şu an nerede?`;
-    $("sarmasikOzet").textContent = "Otobüs konumları alınamadı. Varış süreleri bundan etkilenmez.";
+    $("sarmasikOzet").textContent = "Otobüsün yeri alınamadı. Varış süreleri bundan etkilenmez.";
     $("sarmasik").replaceChildren();
   }
 }
@@ -209,17 +194,18 @@ async function tarifeCiz() {
   const hat = $("tarifeHat").value, gun = $("tarifeGun").value, kutu = $("tarife");
   kutu.replaceChildren(e("p", "", "Saatler yükleniyor."));
   try {
-    const [t, yonler] = await Promise.all([birKez("tarife", hat), birKez("hat", hat)]);
+    const t = await birKez("tarife", hat);
     if ($("tarifeHat").value !== hat || $("tarifeGun").value !== gun) return;
     const simdi = saat(), bugun = gun === gunTipi();
-    const parca = ["G", "D"].filter((y) => t[y]?.[gun]?.length).map((y) => {
-      const d = e("div"), saatler = [...new Set(t[y][gun])].sort((a, b) => sirala(a) - sirala(b));
-      d.append(e("h3", "", `${duzgun(yonler[y]?.[0]?.ad || "İlk durak")} kalkışlı`));
+    const parca = t.filter((y) => y[gun].length).map((y) => {
+      const d = e("div"), saatler = [...new Set(y[gun])].sort((a, b) => sirala(a) - sirala(b));
+      d.append(e("h3", "", duzgun(y.baslik).replace(/ Kalkış$/, " kalkışlı")));
       const ul = e("ul", "saatler");
       const kalan = bugun ? saatler.filter((s) => sirala(s) >= sirala(simdi)) : saatler;
       kalan.forEach((s, i) => ul.append(e("li", bugun && i === 0 ? "siradaki" : "", s)));
       if (!kalan.length) d.append(e("p", "", `Bugünkü son sefer ${saatler.at(-1)} saatinde kalktı.`));
       d.append(ul);
+      if (saatler.some((s) => s.includes("("))) d.append(e("p", "ek-not", "Yanında işaret olan seferler farklı güzergahtan gider veya başka duraktan kalkar."));
       return d;
     });
     kutu.replaceChildren(...(parca.length ? parca : [e("p", "", `${hat} için bu gün türünde planlı sefer görünmüyor.`)]));
@@ -228,7 +214,7 @@ async function tarifeCiz() {
   }
 }
 // Gece yarısından sonraki seferler önceki günün sonuna aittir
-const sirala = (s) => { const [a, b] = s.split(":").map(Number); return (a < 4 ? a + 24 : a) * 60 + b; };
+const sirala = (s) => { const [a, b] = s.slice(0, 5).split(":").map(Number); return (a < 4 ? a + 24 : a) * 60 + b; };
 
 function secimDegisti() {
   yaz("durak", durak); yaz("yon", yon);
