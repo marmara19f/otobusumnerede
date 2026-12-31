@@ -57,6 +57,7 @@ const jsonSonuc = (xml) => {
 async function soap(yol, metot, govde) {
   const r = await fetch(API + yol, {
     method: "POST",
+    signal: AbortSignal.timeout(8000),
     headers: { "Content-Type": "text/xml; charset=utf-8", SOAPAction: `"http://tempuri.org/${metot}"` },
     body: `<?xml version="1.0" encoding="utf-8"?><soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><${metot} xmlns="http://tempuri.org/">${govde}</${metot}></soap:Body></soap:Envelope>`,
   });
@@ -67,10 +68,12 @@ async function soap(yol, metot, govde) {
 // Konum servisi saatte 100 istekle sınırlı. 3 ana hat x 120 sn = saatte en çok 90 istek.
 const YOLLAR = {
   "/durak": [20, async (kod) => {
-    const r = await fetch(`https://iett.istanbul/tr/RouteStation/GetStationInfo?dcode=${kod}&langid=1`);
+    const r = await fetch(`https://iett.istanbul/tr/RouteStation/GetStationInfo?dcode=${kod}&langid=1`, { signal: AbortSignal.timeout(8000) });
     if (!r.ok) throw new Error(`durak: ${r.status}`);
     const html = await r.text();
-    if (!html.includes("line-list") && !html.includes("departure-times")) throw new Error("durak: beklenmeyen yanıt");
+    // Arıza varken boş liste değil hata dönsün: "otobüs yok" sanılmasın
+    if (!html.includes("line-list")) throw new Error("durak: beklenmeyen yanıt");
+    if (/live-data-unavailable|şu anda alınamıyor/.test(html)) throw new Error("durak: İETT canlı bilgisi kapalı");
     return durakCoz(html);
   }],
   "/konum": [120, async (hat) =>

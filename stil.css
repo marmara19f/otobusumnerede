@@ -1,7 +1,7 @@
-@font-face { font-family: "Yeseva One"; src: url(fonts/yeseva-one-latin-ext-400-normal.woff2) format("woff2"); font-display: swap; unicode-range: U+0100-02FF, U+1E00-1EFF, U+20A0-20CF; }
-@font-face { font-family: "Yeseva One"; src: url(fonts/yeseva-one-latin-400-normal.woff2) format("woff2"); font-display: swap; unicode-range: U+0000-00FF, U+0131, U+2000-206F; }
-@font-face { font-family: "Albert Sans"; font-weight: 100 900; src: url(fonts/albert-sans-latin-ext-wght-normal.woff2) format("woff2"); font-display: swap; unicode-range: U+0100-02FF, U+1E00-1EFF, U+20A0-20CF; }
-@font-face { font-family: "Albert Sans"; font-weight: 100 900; src: url(fonts/albert-sans-latin-wght-normal.woff2) format("woff2"); font-display: swap; unicode-range: U+0000-00FF, U+0131, U+2000-206F; }
+@font-face { font-family: "Yeseva One"; src: url(fonts/yeseva-one-latin-ext-400-normal.woff2) format("woff2"), url(yeseva-one-latin-ext-400-normal.woff2) format("woff2"); font-display: swap; unicode-range: U+0100-02FF, U+1E00-1EFF, U+20A0-20CF; }
+@font-face { font-family: "Yeseva One"; src: url(fonts/yeseva-one-latin-400-normal.woff2) format("woff2"), url(yeseva-one-latin-400-normal.woff2) format("woff2"); font-display: swap; unicode-range: U+0000-00FF, U+0131, U+2000-206F; }
+@font-face { font-family: "Albert Sans"; font-weight: 100 900; src: url(fonts/albert-sans-latin-ext-wght-normal.woff2) format("woff2"), url(albert-sans-latin-ext-wght-normal.woff2) format("woff2"); font-display: swap; unicode-range: U+0100-02FF, U+1E00-1EFF, U+20A0-20CF; }
+@font-face { font-family: "Albert Sans"; font-weight: 100 900; src: url(fonts/albert-sans-latin-wght-normal.woff2) format("woff2"), url(albert-sans-latin-wght-normal.woff2) format("woff2"); font-display: swap; unicode-range: U+0000-00FF, U+0131, U+2000-206F; }
 
 :root {
   --patlican: #34115a;
